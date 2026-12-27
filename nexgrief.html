@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexGrief — Официальный донат-магазин сервера Minecraft</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Базовые стили и шрифты */
+        :root {
+            --bg-main: #0e1118;
+            --bg-card: #151a24;
+            --accent: #38bdf8;
+            --accent-2: #22d3ee;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .font-display {
+            font-family: 'Montserrat', 'Inter', sans-serif;
+        }
+        /* Стеклянные и тёмные карточки */
+        .nx-card {
+            background: rgba(21, 26, 36, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(12px);
+        }
+        /* 3D-типографика для обложек привилегий и кейсов */
+        .rank-text-3d {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            text-shadow:
+                0 2px 0 rgba(0, 0, 0, 0.55),
+                0 5px 0 rgba(0, 0, 0, 0.4),
+                0 10px 22px rgba(0, 0, 0, 0.65);
+        }
+        /* Кастомный ползунок рилликов */
+        input[type="range"].nx-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"].nx-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            background: #38bdf8;
+            border: 3px solid #0e1118;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.85);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"].nx-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"].nx-slider::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            background: #38bdf8;
+            border: 3px solid #0e1118;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.85);
+            cursor: pointer;
+        }
+        /* Скроллбар для модальных окон */
+        .custom-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #0e1118;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #283246;
+            border-radius: 999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #38bdf8;
+        }
+        /* Холст падающего снега */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 40;
+        }
+        /* Карточка товара при наведении */
+        .product-card {
+            transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+        }
+        .product-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(56, 189, 248, 0.45);
+            box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.75);
+        }
+        /* Полоса мониторинга */
+        .monitor-strip {
+            background:
+                linear-gradient(90deg, rgba(14, 17, 24, 0.78), rgba(14, 17, 24, 0.55), rgba(14, 17, 24, 0.78)),
+                repeating-linear-gradient(45deg, #272d3a 0px, #272d3a 18px, #323a4b 18px, #323a4b 36px);
+        }
+        /* Анимации для заставки (Splash Screen) */
+        @keyframes splashFadeOut {
+            0% { opacity: 1; transform: scale(1); filter: blur(0); }
+            100% { opacity: 0; transform: scale(1.04); filter: blur(6px); pointer-events: none; visibility: hidden; }
+        }
+        @keyframes splashFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        @keyframes splashLoad {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        .splash-hidden {
+            animation: splashFadeOut 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        .splash-logo-anim {
+            animation: splashFloat 2.8s ease-in-out infinite;
+        }
+        .splash-bar-fill {
+            animation: splashLoad 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-400/30 selection:text-sky-200">
+    <!-- ЗАСТАВКА ПРИ ВХОДЕ (SPLASH SCREEN) -->
+    <div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#090c12] px-4 overflow-hidden">
+        <!-- Фоновые неоновые пятна -->
+        <div class="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-sky-500/20 blur-[110px] -top-10 -left-10 pointer-events-none"></div>
+        <div class="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-indigo-600/20 blur-[110px] -bottom-10 -right-10 pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col items-center text-center max-w-md w-full">
+            <!-- Анимированный логотип -->
+            <div class="splash-logo-anim w-20 h-20 rounded-3xl bg-gradient-to-br from-sky-400 via-cyan-500 to-indigo-600 flex items-center justify-center shadow-[0_0_45px_rgba(56,189,248,0.45)] mb-6 border border-white/20">
+                <i data-lucide="crown" class="w-10 h-10 text-white"></i>
+            </div>
+
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-400/10 border border-sky-400/25 text-sky-300 text-[11px] font-bold uppercase tracking-widest mb-3">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                Добро пожаловать
+            </div>
+
+            <h1 class="font-display font-black text-4xl sm:text-5xl text-white tracking-wider drop-shadow-[0_0_20px_rgba(56,189,248,0.35)]">
+                NEXGRIEF
+            </h1>
+            <p class="text-slate-400 text-xs sm:text-sm mt-2 mb-8">
+                Официальный донат-магазин • <span class="text-sky-400 font-mono">NexGrief.play.hosting</span>
+            </p>
+
+            <!-- Полоса загрузки -->
+            <div class="w-56 sm:w-64 h-1.5 rounded-full bg-white/10 overflow-hidden mb-5">
+                <div class="splash-bar-fill h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-indigo-500 shadow-[0_0_12px_#38bdf8]"></div>
+            </div>
+
+            <button onclick="hideSplashScreen()" class="px-4 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-slate-300 hover:text-white transition-all">
+                Пропустить
+            </button>
+        </div>
+    </div>
+
+    <!-- Canvas с падающим снегом -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- 1. ШАПКА -->
+    <header class="sticky top-0 z-30 bg-[#0e1118]/85 backdrop-blur-xl border-b border-white/[0.06]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Логотип и навигация -->
+            <div class="flex items-center gap-6 lg:gap-8">
+                <a href="#" class="flex items-center gap-2.5 group">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 via-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25 group-hover:scale-105 transition-transform">
+                        <i data-lucide="crown" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <span class="font-display font-black tracking-wider text-white text-base sm:text-lg">NEXGRIEF</span>
+                </a>
+
+                <nav class="hidden md:flex items-center gap-1">
+                    <a href="#" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold text-sky-400 bg-sky-400/10 border border-sky-400/20 transition-colors">
+                        <i data-lucide="home" class="w-4 h-4"></i>
+                        Главная
+                    </a>
+                    <a href="#shop" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        Магазин
+                    </a>
+                    <a href="#roulette" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors">
+                        <i data-lucide="dices" class="w-4 h-4"></i>
+                        Рулетка
+                    </a>
+                    <a href="#faq" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors">
+                        <i data-lucide="help-circle" class="w-4 h-4"></i>
+                        FAQ
+                    </a>
+                    <button onclick="openRulesModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                        Правила проекта
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Правые кнопки: корзина и переход к товарам -->
+            <div class="flex items-center gap-2.5">
+                <button onclick="openRulesModal()" class="md:hidden p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 hover:text-white" title="Правила проекта">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                </button>
+                <button onclick="openCartModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/30 text-sky-300 text-xs sm:text-sm font-bold transition-all">
+                    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                    <span>Корзина</span>
+                    <span id="headerCartCount" class="px-1.5 py-0.5 rounded-md bg-sky-400 text-[#0e1118] text-[11px] font-black">0</span>
+                </button>
+                <a href="#shop" class="px-4 sm:px-5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs sm:text-sm font-semibold text-white transition-all whitespace-nowrap">
+                    Перейти к товарам
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 pb-12 relative z-10">
+        <!-- 2. ГЛАВНЫЙ БАННЕР -->
+        <section class="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl mb-6 min-h-[300px] sm:min-h-[360px] flex flex-col justify-between p-5 sm:p-8"
+                 style="background:
+                    linear-gradient(90deg, rgba(10,14,24,0.92) 0%, rgba(16,24,46,0.72) 50%, rgba(10,14,24,0.88) 100%),
+                    radial-gradient(circle at 72% 25%, rgba(56,189,248,0.28), transparent 45%),
+                    radial-gradient(circle at 25% 80%, rgba(99,102,241,0.32), transparent 50%),
+                    linear-gradient(135deg, #0f172a 0%, #1e1b4b 45%, #0c4a6e 100%);">
+            <!-- Верхняя строка: бейдж копии ReallyWorld + онлайн -->
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-400/15 border border-sky-400/30 text-sky-300 text-xs font-bold">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    Копия ReallyWorld • 1.16.5 – 1.21.11
+                </span>
+
+                <div class="nx-card rounded-2xl px-4 py-3 w-full sm:w-auto min-w-[220px]">
+                    <div class="flex items-center justify-between gap-3 text-xs">
+                        <span id="heroLiveOnline" class="text-slate-300 font-semibold">Онлайн: загружается...</span>
+                        <i data-lucide="activity" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Заголовок и подзаголовок -->
+            <div class="my-6 max-w-2xl">
+                <div class="inline-block px-4 py-1.5 rounded-xl bg-amber-900/70 border border-amber-500/40 text-amber-200 font-display font-black text-xs sm:text-sm tracking-widest uppercase mb-3 shadow-lg">
+                    Донат на сервер
+                </div>
+                <h1 class="font-display font-black text-4xl sm:text-6xl text-white tracking-tight drop-shadow-lg">
+                    NEXGRIEF
+                </h1>
+                <p class="text-slate-200/90 text-sm sm:text-base mt-2 max-w-xl">
+                    Поддержи проект и получи крутые привилегии, кейсы, риллики и уникальные возможности на сервере!
+                </p>
+            </div>
+
+            <!-- Низ баннера: IP и 4 декоративные карточки -->
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <button onclick="copyIP('NexGrief.play.hosting')" class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#0e1118]/90 hover:bg-[#151a24] border border-white/15 text-sm font-semibold text-white transition-all w-fit group">
+                    <span class="text-slate-400 text-xs">IP:</span>
+                    <span class="text-sky-300 font-mono">NexGrief.play.hosting</span>
+                    <i data-lucide="copy" class="w-4 h-4 text-slate-400 group-hover:text-sky-400 transition-colors"></i>
+                </button>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="px-3.5 py-2.5 rounded-2xl bg-amber-950/75 border border-amber-400/30 flex items-center gap-2.5 backdrop-blur-md">
+                        <i data-lucide="crown" class="w-5 h-5 text-amber-400 shrink-0"></i>
+                        <span class="text-xs font-extrabold text-amber-100">Множество</span>
+                    </div>
+                    <div class="px-3.5 py-2.5 rounded-2xl bg-indigo-950/75 border border-sky-400/30 flex items-center gap-2.5 backdrop-blur-md">
+                        <i data-lucide="zap" class="w-5 h-5 text-sky-400 shrink-0"></i>
+                        <span class="text-xs font-extrabold text-sky-100">Уникальные</span>
+                    </div>
+                    <div class="px-3.5 py-2.5 rounded-2xl bg-slate-900/80 border border-yellow-400/30 flex items-center gap-2.5 backdrop-blur-md">
+                        <i data-lucide="star" class="w-5 h-5 text-yellow-400 shrink-0"></i>
+                        <span class="text-xs font-extrabold text-yellow-100">Поддержка</span>
+                    </div>
+                    <div class="px-3.5 py-2.5 rounded-2xl bg-emerald-950/75 border border-emerald-400/30 flex items-center gap-2.5 backdrop-blur-md">
+                        <i data-lucide="gift" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+                        <span class="text-xs font-extrabold text-emerald-100">Бонусы</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2.5 ЛЕНТА «ПОСЛЕДНИЕ ПОКУПКИ» -->
+        <section class="nx-card rounded-2xl p-4 sm:p-5 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2 text-sm font-bold text-white">
+                    <span class="relative flex h-2.5 w-2.5">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+                    </span>
+                    Последние покупки игроков
+                </div>
+                <span class="text-xs text-slate-400">Только реальные заказы (NexGrief #1)</span>
+            </div>
+            <div id="recentPurchasesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </section>
+
+        <!-- 3. ФИЛЬТРЫ СЕРВЕРОВ И КАТЕГОРИЙ -->
+        <section id="shop" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5 scroll-mt-24">
+            <div class="nx-card rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center gap-2 text-sm font-semibold text-slate-200 mb-3">
+                    <i data-lucide="server" class="w-4 h-4 text-slate-400"></i>
+                    Сервера
+                </div>
+                <div class="flex flex-wrap gap-2" id="serverTabs">
+                    <button data-srv="nex1" onclick="switchServer('nex1')" class="srv-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.1] border border-white/20 text-sm font-semibold text-white transition-all">
+                        <span class="srv-check w-4 h-4 rounded-full bg-white text-[#0e1118] flex items-center justify-center">
+                            <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                        </span>
+                        NexGrief #1
+                    </button>
+                </div>
+            </div>
+
+            <div class="nx-card rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center gap-2 text-sm font-semibold text-slate-200 mb-3">
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-slate-400"></i>
+                    Категории
+                </div>
+                <div class="flex flex-wrap gap-2" id="categoryTabs">
+                    <button data-cat="privileges" onclick="switchCategory('privileges')" class="cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.1] border border-white/20 text-xs sm:text-sm font-semibold text-white transition-all">
+                        <span class="check-icon w-4 h-4 rounded-full bg-white text-[#0e1118] flex items-center justify-center">
+                            <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                        </span>
+                        Привилегии
+                    </button>
+                    <button data-cat="cases" onclick="switchCategory('cases')" class="cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs sm:text-sm font-medium text-slate-300 transition-all">
+                        <span class="check-icon hidden w-4 h-4 rounded-full bg-white text-[#0e1118] flex items-center justify-center">
+                            <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                        </span>
+                        Кейсы
+                    </button>
+                    <button data-cat="services" onclick="switchCategory('services')" class="cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs sm:text-sm font-medium text-slate-300 transition-all">
+                        <span class="check-icon hidden w-4 h-4 rounded-full bg-white text-[#0e1118] flex items-center justify-center">
+                            <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                        </span>
+                        Услуги и разбаны
+                    </button>
+                    <button data-cat="kits" onclick="switchCategory('kits')" class="cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs sm:text-sm font-medium text-slate-300 transition-all">
+                        <span class="check-icon hidden w-4 h-4 rounded-full bg-white text-[#0e1118] flex items-center justify-center">
+                            <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                        </span>
+                        Валюта и наборы
+                    </button>
+                    <button data-cat="other" onclick="switchCategory('other')" class="cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs sm:text-sm font-medium text-slate-300 transition-all">
+                        <span class="check-icon hidden w-4 h-4 rounded-full bg-white text-[#0e1118] flex items-center justify-center">
+                            <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                        </span>
+                        Другое
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. БЛОК ПОКУПКИ ВАЛЮТЫ «РИЛЛИКИ» -->
+        <section class="nx-card rounded-2xl p-4 sm:p-6 mb-6">
+            <div class="flex flex-col lg:flex-row lg:items-center gap-5">
+                <div class="flex items-center gap-3.5 shrink-0">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-fuchsia-600 via-purple-600 to-sky-500 flex items-center justify-center shadow-lg shadow-purple-500/25">
+                        <i data-lucide="gem" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <div class="font-display font-extrabold text-white text-sm sm:text-base tracking-wide">РИЛЛИКИ</div>
+                        <div class="text-xs text-slate-400">NexGrief • Скидка 30%</div>
+                    </div>
+                </div>
+
+                <div class="flex-1 space-y-3">
+                    <div class="flex items-center justify-between text-xs text-slate-400">
+                        <span>Количество: <strong id="rillikiAmountLabel" class="text-sky-400">600</strong></span>
+                        <span>200 000</span>
+                    </div>
+                    <input id="rillikiSlider" type="range" min="600" max="200000" step="200" value="600" oninput="updateRilliki()" class="nx-slider w-full">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="px-4 py-2.5 rounded-xl bg-[#0e1118] border border-white/[0.06] flex items-center justify-between text-xs sm:text-sm">
+                            <span class="text-slate-400">Отдаёте</span>
+                            <div class="flex items-center gap-2">
+                                <span id="rillikiOldPrice" class="line-through text-slate-500 text-xs">30₽</span>
+                                <span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[11px] font-bold">-30%</span>
+                                <span id="rillikiPrice" class="font-extrabold text-white">21₽</span>
+                            </div>
+                        </div>
+                        <div class="px-4 py-2.5 rounded-xl bg-[#0e1118] border border-white/[0.06] flex items-center justify-between text-xs sm:text-sm">
+                            <span class="text-slate-400">Получаете</span>
+                            <span id="rillikiReceive" class="font-extrabold text-sky-400">600</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="addRillikiToCart()" class="px-6 py-3.5 rounded-xl bg-sky-400 hover:bg-cyan-300 text-[#0e1118] font-extrabold text-sm shadow-lg shadow-sky-500/25 transition-all flex items-center justify-center gap-2 shrink-0 active:scale-95">
+                    <span>Приобрести — <span id="rillikiBtnPrice">21₽</span></span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- 5. СЕТКА ТОВАРОВ -->
+        <section class="mb-10">
+            <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+        </section>
+
+        <!-- 6. ОТКРЫВАТЕЛЬ КЕЙСОВ (РУЛЕТКА-ДЕМО) -->
+        <section id="roulette" class="nx-card rounded-3xl p-5 sm:p-7 mb-10 overflow-hidden scroll-mt-24">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/30 text-purple-300 text-xs font-bold mb-2">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        Бесплатное демо
+                    </div>
+                    <h2 class="font-display font-extrabold text-xl sm:text-2xl text-white">Открыватель кейсов — Рулетка</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">Испытай удачу бесплатно и посмотри, какие привилегии выпадают на NexGrief.</p>
+                </div>
+                <button id="spinDemoBtn" onclick="spinDemoCase()" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-[#0e1118] font-extrabold text-sm shadow-lg shadow-cyan-500/25 transition-all flex items-center justify-center gap-2 shrink-0">
+                    <i data-lucide="dices" class="w-4 h-4"></i>
+                    Крутить демо-кейс
+                </button>
+            </div>
+
+            <div class="relative rounded-2xl bg-[#0e1118] border border-white/10 p-3 overflow-hidden">
+                <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-1 bg-sky-400 z-20 shadow-[0_0_15px_#38bdf8]"></div>
+                <div class="absolute top-0 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[10px] border-t-sky-400 z-20"></div>
+                <div id="rouletteTrack" class="flex gap-3"></div>
+            </div>
+            <div id="rouletteResult" class="mt-4 text-center text-sm font-semibold text-slate-300 min-h-[24px]"></div>
+        </section>
+
+        <!-- 7. FAQ АККОРДЕОН -->
+        <section id="faq" class="nx-card rounded-3xl p-5 sm:p-7 scroll-mt-24">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-10 h-10 rounded-xl bg-sky-400/10 border border-sky-400/20 flex items-center justify-center">
+                    <i data-lucide="help-circle" class="w-5 h-5 text-sky-400"></i>
+                </div>
+                <div>
+                    <h2 class="font-display font-extrabold text-xl text-white">Частые вопросы (FAQ)</h2>
+                    <p class="text-xs text-slate-400">Ответы на популярные вопросы о донате и игре на NexGrief</p>
+                </div>
+            </div>
+            <div class="space-y-2.5" id="faqList"></div>
+        </section>
+    </main>
+
+    <!-- 8. МОНИТОРИНГ И ФУТЕР -->
+    <section class="monitor-strip py-14 px-4 flex items-center justify-center relative z-10 border-y border-white/10">
+        <div class="nx-card rounded-2xl px-7 py-6 text-center w-64 shadow-2xl">
+            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 mb-2">
+                <span id="monitorLiveOnline">Онлайн: загружается...</span>
+                <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+            </div>
+            <div class="font-display font-bold text-white text-lg mb-3">NexGrief</div>
+            <button onclick="copyIP('NexGrief.play.hosting')" class="w-full px-3 py-2 rounded-xl bg-[#0e1118] hover:bg-white/5 border border-white/10 flex items-center justify-between gap-2 text-xs text-slate-300 transition-colors">
+                <span class="truncate font-mono">NexGrief.play.hosting</span>
+                <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            </button>
+        </div>
+    </section>
+
+    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 relative z-10">
+        <div class="nx-card rounded-2xl px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center">
+                    <i data-lucide="crown" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="font-display font-extrabold text-sm text-white">NEXGRIEF</div>
+                    <div class="text-xs text-slate-400">NexGrief.play.hosting • Копия ReallyWorld</div>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-400">
+                <button onclick="openRulesModal()" class="hover:text-sky-400 transition-colors">Правила проекта</button>
+                <span>•</span>
+                <a href="#faq" class="hover:text-sky-400 transition-colors">FAQ</a>
+                <span>•</span>
+                <button onclick="showToast('Discord: discord.gg/nexgrief')" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 hover:bg-indigo-500/25 font-semibold">Discord</button>
+                <button onclick="showToast('Telegram: t.me/nexgrief_mc')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 font-semibold">Telegram</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ПЛАВАЮЩАЯ КНОПКА КОРЗИНЫ -->
+    <button onclick="openCartModal()" class="fixed bottom-5 right-5 z-30 flex items-center gap-2.5 px-5 py-3.5 rounded-full bg-sky-400 hover:bg-cyan-300 text-[#0e1118] font-extrabold text-sm shadow-xl shadow-sky-500/30 transition-all active:scale-95">
+        <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+        <span>Корзина (<span id="cartCount">0</span>)</span>
+    </button>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ОПИСАНИЕ ТОВАРА / ДРОП КЕЙСА -->
+    <div id="productModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="if(event.target===this)closeProductModal()">
+        <div class="nx-card rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div id="pmBanner" class="h-36 flex flex-col items-center justify-center relative p-4">
+                <button onclick="closeProductModal()" class="absolute top-3 right-3 w-9 h-9 rounded-xl bg-black/45 hover:bg-black/70 text-white flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+                <div id="pmLabel" class="rank-text-3d text-3xl text-white"></div>
+            </div>
+            <div class="p-6">
+                <div class="flex items-start justify-between gap-3 mb-2">
+                    <h3 id="pmTitle" class="font-display font-extrabold text-xl text-white"></h3>
+                    <span id="pmPrice" class="text-sky-400 font-extrabold text-lg shrink-0"></span>
+                </div>
+                <p id="pmDesc" class="text-sm text-slate-300 mb-4"></p>
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2" id="pmListTitle">Возможности и команды:</div>
+                <ul id="pmPerks" class="space-y-1.5 text-sm text-slate-200 mb-6 max-h-56 overflow-y-auto custom-scroll pr-1"></ul>
+                <button id="pmAddBtn" class="w-full py-3.5 rounded-xl bg-sky-400 hover:bg-cyan-300 text-[#0e1118] font-extrabold text-sm transition-all">
+                    Добавить в корзину
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: КОРЗИНА -->
+    <div id="cartModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="if(event.target===this)closeCartModal()">
+        <div class="nx-card rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display font-extrabold text-xl text-white flex items-center gap-2">
+                    <i data-lucide="shopping-cart" class="w-5 h-5 text-sky-400"></i>
+                    Корзина
+                </h3>
+                <button onclick="closeCartModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div id="cartItems" class="flex-1 overflow-y-auto custom-scroll space-y-2.5 mb-4 min-h-[120px]"></div>
+
+            <div class="space-y-3 border-t border-white/10 pt-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Ваш ник в Minecraft</label>
+                    <input id="playerNick" type="text" placeholder="Например: Steve_Nex" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e1118] border border-white/10 focus:border-sky-400 focus:outline-none text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Способ оплаты</label>
+                    <select id="paymentMethod" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e1118] border border-white/10 focus:border-sky-400 focus:outline-none text-sm text-white">
+                        <option value="СБП">СБП (Система быстрых платежей)</option>
+                        <option value="Карта">Банковская карта (МИР / Visa / MasterCard)</option>
+                        <option value="ЮMoney">ЮMoney / Кошелёк</option>
+                        <option value="Крипта">Криптовалюта (USDT / TON)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Промокод (попробуйте <span class="text-sky-400 font-bold">NEX</span> — скидка 15%)</label>
+                    <div class="flex gap-2">
+                        <input id="promoInput" type="text" placeholder="NEX" class="flex-1 px-3.5 py-2 rounded-xl bg-[#0e1118] border border-white/10 focus:border-sky-400 focus:outline-none text-sm text-white uppercase">
+                        <button onclick="applyPromo()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-bold text-white">Применить</button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-base font-extrabold text-white pt-1">
+                    <span>Итого к оплате:</span>
+                    <span id="cartTotal" class="text-sky-400 text-xl">0₽</span>
+                </div>
+                <button onclick="checkout()" class="w-full py-3.5 rounded-xl bg-sky-400 hover:bg-cyan-300 text-[#0e1118] font-extrabold text-sm transition-all">
+                    Перейти к оплате
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ПОДТВЕРЖДЕНИЕ ОПЛАТЫ TRADEMC -->
+    <div id="paymentModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="if(event.target===this)closePaymentModal()">
+        <div class="nx-card rounded-3xl max-w-md w-full p-6 shadow-2xl border border-sky-400/20">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display font-extrabold text-lg text-white flex items-center gap-2">
+                    <i data-lucide="credit-card" class="w-5 h-5 text-sky-400"></i>
+                    Оплата заказа
+                </h3>
+                <button onclick="closePaymentModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-sm mb-5">
+                <div class="p-3.5 rounded-2xl bg-[#0e1118] border border-white/[0.06] space-y-1.5">
+                    <div class="flex justify-between text-xs text-slate-400">
+                        <span>Номер заказа</span>
+                        <span id="payOrderId" class="font-mono text-white font-bold"></span>
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-400">
+                        <span>Ник в Minecraft</span>
+                        <span id="payOrderNick" class="text-sky-300 font-bold"></span>
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-400">
+                        <span>Способ оплаты</span>
+                        <span id="payOrderMethod" class="text-slate-200 font-semibold"></span>
+                    </div>
+                </div>
+
+                <div id="payOrderItems" class="max-h-36 overflow-y-auto custom-scroll space-y-1.5 pr-1"></div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-white/10 font-extrabold text-white">
+                    <span>К оплате:</span>
+                    <span id="payOrderTotal" class="text-sky-400 text-xl"></span>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button onclick="openTradeMCPage()" class="w-full py-3.5 rounded-xl bg-sky-400 hover:bg-cyan-300 text-[#0e1118] font-extrabold text-sm transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                    Перейти к оплате на TradeMC
+                </button>
+
+                <div id="paymentVerifyBox" class="p-3.5 rounded-2xl bg-[#0e1118] border border-white/10 space-y-2.5">
+                    <div class="text-[11px] text-slate-400">
+                        После оплаты на TradeMC введите номер чека / транзакции для фиксации заказа:
+                    </div>
+                    <input id="receiptInput" type="text" placeholder="Номер чека (например: 4829103)" oninput="updateConfirmBtnState()" disabled class="w-full px-3 py-2 rounded-xl bg-[#151a24] border border-white/10 focus:border-emerald-400 focus:outline-none text-xs text-white disabled:opacity-50">
+                    <label class="flex items-start gap-2 text-[11px] text-slate-400 cursor-pointer select-none">
+                        <input id="paymentCheck" type="checkbox" onchange="updateConfirmBtnState()" disabled class="mt-0.5 accent-emerald-400">
+                        <span>Я действительно оплатил заказ на TradeMC и сохранил электронный чек.</span>
+                    </label>
+                </div>
+
+                <button id="confirmPaidBtn" onclick="confirmPaymentDone()" disabled class="w-full py-3 rounded-xl bg-emerald-500/15 border border-emerald-400/20 text-emerald-300/60 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 disabled:cursor-not-allowed">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    Проверить чек и записать заказ
+                </button>
+            </div>
+
+            <p class="text-[11px] text-slate-500 text-center mt-4 leading-relaxed">
+                Оплата проходит на защищённой странице TradeMC. Сохраните электронный чек для техподдержки.
+            </p>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ПРАВИЛА ПРОЕКТА -->
+    <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5" onclick="if(event.target===this)closeRulesModal()">
+        <div class="nx-card rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-display font-extrabold text-lg sm:text-xl text-white">Официальный свод правил проекта NexGrief</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Сервер: NexGrief.play.hosting • Версия 1.16.5 – 1.21.11</p>
+                </div>
+                <button onclick="closeRulesModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Поиск и быстрая навигация по разделам -->
+            <div class="px-5 sm:px-6 py-3.5 bg-[#0e1118]/70 border-b border-white/10 space-y-3">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input id="rulesSearch" type="text" oninput="filterRules()" placeholder="Поиск по пунктам правил, наказаниям или модам..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-[#151a24] border border-white/10 focus:border-sky-400 focus:outline-none text-sm text-white">
+                </div>
+                <div class="flex flex-wrap gap-1.5" id="rulesNav"></div>
+            </div>
+
+            <!-- Содержимое правил -->
+            <div id="rulesContent" class="p-5 sm:p-6 overflow-y-auto custom-scroll space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed"></div>
+        </div>
+    </div>
+
+    <!-- TOAST УВЕДОМЛЕНИЕ -->
+    <div id="toast" class="fixed bottom-20 right-5 z-[60] hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#151a24] border border-sky-400/40 text-white text-sm font-semibold shadow-2xl">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-sky-400 shrink-0"></i>
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        // --- ДАННЫЕ ТОВАРОВ ---
+        const products = {
+            privileges: [
+                { id: 'nex', name: 'NEX + 7000р', label: 'NEX', price: 115, gradient: 'linear-gradient(135deg, #0c4a6e 0%, #0284c7 55%, #38bdf8 100%)', icon: 'zap', desc: 'Фирменная базовая привилегия для комфортного старта на NexGrief.', perks: ['7 000 рилликов на баланс', 'Префикс [NEX] в чате', 'Доступ к /kit nex', '2 точки дома (/sethome)'] },
+                { id: 'crown', name: 'CROWN + 10000р', label: 'CROWN', price: 189, gradient: 'linear-gradient(135deg, #3b0764 0%, #7e22ce 55%, #f59e0b 100%)', icon: 'crown', desc: 'Королевский статус с расширенными командами.', perks: ['10 000 рилликов на баланс', 'Префикс [CROWN]', 'Доступ к /craft и /ec', '3 точки дома'] },
+                { id: 'phantom', name: 'PHANTOM + 15000р', label: 'PHANTOM', price: 249, gradient: 'linear-gradient(135deg, #1e1b4b 0%, #6d28d9 55%, #c084fc 100%)', icon: 'ghost', desc: 'Привилегия теней для активных PvP-игроков.', perks: ['15 000 рилликов на баланс', 'Префикс [PHANTOM]', 'Доступ к /hat и /ptime', '4 точки дома'] },
+                { id: 'clown', name: 'CLOWN + 20000р', label: 'CLOWN', price: 399, gradient: 'linear-gradient(135deg, #7f1d1d 0%, #dc2626 55%, #facc15 100%)', icon: 'smile', desc: 'Яркий донат с эффектами и бонусами.', perks: ['20 000 рилликов на баланс', 'Префикс [CLOWN]', 'Доступ к /feed и /heal', '5 точек дома'] },
+                { id: 'spirit', name: 'SPIRIT + 25000р', label: 'SPIRIT', price: 489, gradient: 'linear-gradient(135deg, #064e3b 0%, #059669 55%, #34d399 100%)', icon: 'flame', desc: 'Дух выживания с повышенными лимитами.', perks: ['25 000 рилликов на баланс', 'Префикс [SPIRIT]', 'Доступ к /anvil и /stonecutter', '6 точек дома'] },
+                { id: 'santa', name: 'SANTA + 30000р', label: 'SANTA', price: 599, gradient: 'linear-gradient(135deg, #881337 0%, #e11d48 55%, #bae6fd 100%)', icon: 'gift', desc: 'Зимний донат с подарками и командами.', perks: ['30 000 рилликов на баланс', 'Префикс [SANTA]', 'Доступ к /nick и /condense', '7 точек дома'] },
+                { id: 'winter', name: 'WINTER + 35000р', label: 'WINTER', price: 699, gradient: 'linear-gradient(135deg, #0f172a 0%, #0369a1 55%, #e0f2fe 100%)', icon: 'snowflake', desc: 'Морозная привилегия с полным набором удобств.', perks: ['35 000 рилликов на баланс', 'Префикс [WINTER]', 'Доступ к /ext и /clearlag', '8 точек дома'] },
+                { id: 'sponsor', name: 'SPONSOR + 40000р', label: 'SPONSOR', price: 849, gradient: 'linear-gradient(135deg, #365314 0%, #65a30d 55%, #facc15 100%)', icon: 'gem', desc: 'Спонсорский статус с поддержкой проекта.', perks: ['40 000 рилликов на баланс', 'Префикс [SPONSOR]', 'Доступ к /bc (с учётом правил)', '10 точек дома'] },
+                { id: 'dmoder', name: 'D.MODER + 50000р', label: 'D.MODER', price: 1049, gradient: 'linear-gradient(135deg, #172554 0%, #2563eb 55%, #60a5fa 100%)', icon: 'shield', desc: 'Продвинутый донат-статус с расширенными правами.', perks: ['50 000 рилликов на баланс', 'Префикс [D.MODER]', 'Расширенные наборы и варпы', '12 точек дома'] },
+                { id: 'dadmin', name: 'D.ADMIN + 60000р', label: 'D.ADMIN', price: 1249, gradient: 'linear-gradient(135deg, #450a0a 0%, #b91c1c 55%, #fb7185 100%)', icon: 'shield-alert', desc: 'Максимальная игровая мощь и привилегии.', perks: ['60 000 рилликов на баланс', 'Префикс [D.ADMIN]', 'Топ-наборы и эффекты', '15 точек дома'] },
+                { id: 'downer', name: 'D.OWNER + 70000р', label: 'D.OWNER', price: 1399, gradient: 'linear-gradient(135deg, #27050a 0%, #991b1b 55%, #f59e0b 100%)', icon: 'trophy', desc: 'Абсолютный донат-статус сервера NexGrief.', perks: ['70 000 рилликов на баланс', 'Префикс [D.OWNER]', 'Все доступные донат-команды', 'Безлимит точек дома'] }
+            ],
+            cases: [
+                { id: 'case_donate', name: 'Кейс с донатом', label: 'DONATE', price: 49, gradient: 'linear-gradient(135deg, #312e81 0%, #6366f1 55%, #38bdf8 100%)', icon: 'box', desc: 'Выпадает случайная привилегия на NexGrief.', perks: ['NEX — 35%', 'CROWN — 25%', 'PHANTOM — 18%', 'CLOWN — 10%', 'SPIRIT — 6%', 'SANTA / WINTER — 4%', 'SPONSOR / D.MODER / D.ADMIN — 1.7%', 'D.OWNER — 0.3%'] },
+                { id: 'case_rilliki', name: 'Кейс с рилликами', label: 'RILLIKI', price: 39, gradient: 'linear-gradient(135deg, #4a044e 0%, #a21caf 55%, #f472b6 100%)', icon: 'gem', desc: 'От 1 000 до 50 000 рилликов на баланс.', perks: ['1 000 рилликов — 40%', '3 000 рилликов — 25%', '5 000 рилликов — 15%', '10 000 рилликов — 10%', '25 000 рилликов — 7%', '50 000 рилликов — 3%'] },
+                { id: 'case_legend', name: 'Легендарный кейс', label: 'LEGEND', price: 149, gradient: 'linear-gradient(135deg, #451a03 0%, #b45309 55%, #fbbf24 100%)', icon: 'trophy', desc: 'Высокий шанс на D.OWNER и редкий лут.', perks: ['D.OWNER — 5%', 'D.ADMIN — 12%', 'D.MODER — 18%', 'SPONSOR — 25%', '50 000 рилликов — 20%', 'Мега-сет + Талисман — 20%'] },
+                { id: 'case_all_or_nothing', name: 'Всё или ничего', label: 'ALL/NOTHING', price: 999, gradient: 'linear-gradient(135deg, #111827 0%, #dc2626 55%, #facc15 100%)', icon: 'dices', desc: 'Рисковый кейс: либо топовый приз, либо минимальный бонус.', perks: ['D.OWNER + 70 000 рилликов — 15%', 'D.ADMIN — 15%', '1 000 рилликов — 70%'] },
+                { id: 'case_mod_or_admin', name: 'Модер или админ', label: 'MOD/ADMIN', price: 800, gradient: 'linear-gradient(135deg, #172554 0%, #7c3aed 55%, #ef4444 100%)', icon: 'shield', desc: 'Гарантированно выпадает одна из двух старших донат-групп.', perks: ['D.MODER + 50 000 рилликов — 65%', 'D.ADMIN + 60 000 рилликов — 35%'] }
+            ],
+            services: [
+                { id: 'unban', name: 'Разбан аккаунта', label: 'UNBAN', price: 199, gradient: 'linear-gradient(135deg, #064e3b 0%, #10b981 100%)', icon: 'shield-check', desc: 'Снимает блокировку с аккаунта на NexGrief.', perks: ['Моментальная разблокировка', 'Не действует на баны за взлом/продажу'] },
+                { id: 'unmute', name: 'Размут в чате', label: 'UNMUTE', price: 69, gradient: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)', icon: 'message-square', desc: 'Снимает ограничение на отправку сообщений.', perks: ['Мгновенный доступ ко всем чатам'] },
+                { id: 'rename', name: 'Смена ника', label: 'NICK', price: 129, gradient: 'linear-gradient(135deg, #3b0764 0%, #9333ea 100%)', icon: 'user-cog', desc: 'Перенос привилегий и баланса на новый ник.', perks: ['Сохранение доната и рилликов', 'Проверка по п. 2.1 правил'] },
+                { id: 'transfer', name: 'Перенос привилегии', label: 'MOVE', price: 149, gradient: 'linear-gradient(135deg, #0f172a 0%, #0284c7 100%)', icon: 'arrow-left-right', desc: 'Перенос доната между серверами NexGrief.', perks: ['Требуется электронный чек'] }
+            ],
+            kits: [
+                { id: 'kit_start', name: 'Стартовый набор', label: 'START', price: 59, gradient: 'linear-gradient(135deg, #1e293b 0%, #475569 100%)', icon: 'package', desc: 'Комплект для быстрого старта.', perks: ['Алмазный сет З4', 'Меч О5', 'Золотые яблоки x16'] },
+                { id: 'kit_pvp', name: 'PvP-набор', label: 'PVP', price: 139, gradient: 'linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%)', icon: 'swords', desc: 'Незеритовый комплект для дуэлей и PvP.', perks: ['Незеритовый сет З4 П3', 'Тотемы x8', 'Зелья силы и скорости'] },
+                { id: 'kit_raider', name: 'Набор рейдера', label: 'RAID', price: 159, gradient: 'linear-gradient(135deg, #431407 0%, #f97316 100%)', icon: 'flame', desc: 'Набор для рейдов баз.', perks: ['TNT x256', 'Кристаллы энда x32', 'Кирка Э5'] },
+                { id: 'booster_x2', name: 'Бустер рилликов x2 (24ч)', label: 'BOOST x2', price: 89, gradient: 'linear-gradient(135deg, #4c1d95 0%, #a855f7 100%)', icon: 'trending-up', desc: 'Удваивает получаемые риллики на 24 часа.', perks: ['Суммируется с привилегиями'] }
+            ],
+            other: [
+                { id: 'link', name: 'Привязка аккаунта', label: 'PROTECT', price: 29, gradient: 'linear-gradient(135deg, #431407 0%, #f97316 100%)', icon: 'lock', desc: 'Защита аккаунта через Telegram/VK.', perks: ['Уведомления о входах', 'Защита от смены пароля'] },
+                { id: 'spawner_pick', name: 'Кирка на спавнеры', label: 'SILK+', price: 119, gradient: 'linear-gradient(135deg, #0c4a6e 0%, #38bdf8 100%)', icon: 'pickaxe', desc: 'Добыча и перенос спавнеров.', perks: ['Прочность V', 'Эффективность V', 'Шёлковое касание+'] }
+            ]
+        };
+
+        // --- ПОЛНЫЙ ОФИЦИАЛЬНЫЙ СВОД ПРАВИЛ NEXGRIEF ---
+        const rulesSections = [
+            {
+                id: 'sec1', title: '1. ОБЩИЕ ПОЛОЖЕНИЯ',
+                items: [
+                    'Настоящий документ устанавливает порядок поведения пользователей, правила игрового процесса и основные требования к участникам проекта NexGrief. Каждый игрок обязан ознакомиться с действующими положениями и соблюдать их на протяжении всего пребывания на проекте.',
+                    '1.1. Настоящий свод правил разработан администрацией проекта NexGrief и распространяется на все игровые режимы и площадки проекта. Незнание установленных требований не освобождает пользователя от ответственности. В отдельных случаях данный фактор может учитываться при определении меры наказания.',
+                    '1.2. NexGrief представляет собой комплекс игровых серверов, принадлежащих проекту. Официальным адресом проекта является NexGrief.play.hosting. Сторонние домены не имеют отношения к официальной инфраструктуре сервера. Регистрация и начало игры означают согласие пользователя с настоящими правилами и дополнительными положениями игровых режимов.',
+                    '1.3. Администрация оставляет за собой право корректировать, дополнять и пересматривать действующие правила без предварительного уведомления игроков. О наиболее существенных изменениях может публиковаться отдельное объявление на официальных ресурсах проекта.',
+                    '1.4. Решения Главной администрации являются окончательными. Высшая администрация вправе самостоятельно определять меру ответственности и применять санкции в ситуациях, которые прямо не описаны в настоящем документе.',
+                    '1.5. Проект не предоставляет компенсации за утраченные игровые предметы, валюту и другие ресурсы в результате технических сбоев, задержек соединения, перезапусков, ошибок сервера или действий пользователей, использующих запрещённое программное обеспечение.',
+                    '1.6. Категорически запрещены: продажа, покупка и передача игровых аккаунтов; несанкционированный доступ к чужим аккаунтам; попытки взлома инфраструктуры проекта; распространение конфиденциальной информации пользователей; намеренное нанесение ущерба проекту; покупка или продажа игровых ценностей за реальные денежные средства; содействие перечисленным нарушениям. Наказание — отключение всех причастных аккаунтов без возможности приобретения разблокировки. Владелец аккаунта несёт ответственность за действия, совершённые с его учётной записи, независимо от того, передавал ли он доступ добровольно или стал жертвой взлома. Аккаунты, причинившие серьёзный ущерб проекту, могут не подлежать восстановлению.',
+                    '1.6.1. Реализация игровых аккаунтов через FunPay и любые другие торговые площадки запрещена. Наказание — бессрочная блокировка. По решению администрации возможно дополнительное снятие приобретённых привилегий.'
+                ]
+            },
+            {
+                id: 'sec2', title: '2. ПРАВИЛА РЕГИСТРАЦИИ И БЕЗОПАСНОСТИ',
+                items: [
+                    '2.1. Игровое имя пользователя должно соответствовать установленным требованиям. Администрация вправе потребовать его изменения или ограничить доступ к аккаунту при обнаружении нарушения. К некорректным никнеймам относятся: 2.1.1. Имена, копирующие или имитирующие игровые ники представителей высшей администрации (исключение — официальные медиа-партнёры). 2.1.2. Сексуальное, аморальное или неприемлемое содержание. 2.1.3. Прямые оскорбления других пользователей. 2.1.4. Названия запрещённых программ и читерских инструментов. 2.1.5. Нецензурная лексика. 2.1.6. Слова и выражения из антиспама, включая завуалированные названия сторонних проектов. 2.1.7. Насмешки над смертью или трагическими событиями сотрудников проекта. 2.1.8. Названия новых запрещённых модификаций и клиентов для версии 1.21.11 (MaceAura, WindChargeBypass и другие). Наказание — блокировка аккаунта (при смене после требования возможно предупреждение).',
+                    '2.2. После приобретения привилегий, кейсов, рилликов и других платных возможностей пользователь обязан сохранить электронный чек, подтверждающий проведение платежа.',
+                    '2.3. При потере доступа к аккаунту или подозрении на его взлом необходимо обратиться в техническую поддержку через раздел #тех-поддержка. При привязанной учётной записи доступно самостоятельное восстановление. Для подтверждения покупки требуется электронный чек; повторная отправка платёжных документов не осуществляется.',
+                    '2.3.1. Обеспечение безопасности учётной записи является обязанностью пользователя. При серьёзном ущербе проекту администрация вправе отказать в восстановлении, обнулить прогресс или применить блокировку.'
+                ]
+            },
+            {
+                id: 'sec3', title: '3. ПЛАТНЫЕ УСЛУГИ И ПОКУПКИ',
+                items: [
+                    '3.1. Для доступа к основному игровому процессу NexGrief обязательная оплата не требуется.',
+                    '3.2. Пользователь вправе по собственному желанию перечислить проекту денежные средства в обмен на внутриигровые возможности.',
+                    '3.3. Если после оплаты услуга не была предоставлена либо возникла ошибка платежа, обратитесь в техподдержку с электронным чеком.',
+                    '3.4. Возврат средств за приобретённые услуги не предусмотрен. Все покупки совершаются добровольно и направлены на поддержку и развитие NexGrief.',
+                    '3.5. Игрок самостоятельно отвечает за правильность указанных платёжных данных и выбранных товаров.',
+                    '3.6. Наличие платной привилегии не освобождает от соблюдения правил наравне с остальными участниками.'
+                ]
+            },
+            {
+                id: 'sec4', title: '4. ПРАВИЛА ОБЩЕНИЯ',
+                items: [
+                    '4.1. Флуд сообщениями (>2 одинаковых за минуту) — мут на 30 минут. 4.1.1. Совместный флуд / обход через твинки — мут всем на 30 минут. 4.1.2. Массовое засорение символами/реакциями — мут на 15 минут. 4.1.3. Обход через глобальный чат и /bc — мут на 1 час.',
+                    '4.2. Флуд символами (>10 символов) — мут на 30 минут. 4.2.1. CAPS LOCK (3+ слов, >50% заглавных) — мут на 15 минут.',
+                    '4.3. Провокация массовой активности — мут на 1 час (исключения: клан, выживание, дуэли, торговля). 4.3.1. При ответе 6+ игроков — мут на 6 часов.',
+                    '4.4. Неадекватное поведение — мут на 1 час. 4.4.1. Оскорбления/угрозы — мут на 1 час. 4.4.2. Чрезмерный мат — мут на 30 минут. 4.4.3. Аморальные материалы — мут на 1 час. 4.4.4. Призывы к суициду — мут на 1 час.',
+                    '4.5. Публичное унижение NexGrief — бан на 1 день. 4.5.1. Публичная критика в чате — мут на 14 дней.',
+                    '4.6. Выпрашивание снятия наказаний/доната — мут на 2 часа. 4.6.1. Выпрашивание ресурсов у персонала — мут на 1 час.',
+                    '4.7. Ложная информация о проекте — мут на 5 часов (кроме обсуждения возможного вайпа). 4.7.1. Вредные комбинации (Alt+F4, F3+C) — мут на 6 часов.',
+                    '4.8. Упоминание сторонних проектов — мут на 14 дней. 4.8.1. Замаскированная реклама — аналогично. 4.8.2–4.8.3. Реклама сторонних серверов (в т.ч. в ЛС) — бессрочная блокировка. 4.8.4. Опасные ссылки/стиллеры — бан на 50 дней.',
+                    '4.9. Оскорбление родных: упоминания — мут на 5 дней, прямые оскорбления — мут на 15 дней.',
+                    '4.10. Политика — мут на 1 день. 4.11. Выдача себя за администрацию — бан на 1 день. 4.11.1. Угрозы наказанием — бан на 3 часа.',
+                    '4.12. Оскорбление администрации — мут на 12 часов. 4.12.1. Родственников персонала — бан на 5 дней. 4.12.2. Насмешки — бан на 2 дня. 4.12.3. Неуважение — мут на 12 часов. 4.12.4. Угрозы снятием — мут на 4 часа.',
+                    '4.13. Оскорбление Media — мут на 4 часа. 4.13.1. Закрытый варп — удаление. 4.15. Межигровые сделки — бан на 4 дня.',
+                    '4.16. Доксинг/сватинг игроков — бан на 35 дней или отключение. 4.16.1. Персонала NexGrief — отключение аккаунта.',
+                    '4.17. Провокации на нарушения — бан на 2–4 дня. 4.18. Реал-трейд в чате — мут на 2 дня. 4.19. Музыка/шум в войсе — мут на 6 часов. 4.20. Мошенничество в ИРЛ — бан на 15 дней.',
+                    '4.21. Несанкционированная проверка чужого ПК — бан на 20 дней (повторно — отключение). 4.22. Координация с читерами — бан на 30 дней. 4.23. Слив координат баз — бан на 5 дней. 4.24. Скрытые шифры в /bc — мут на 2 дня.'
+                ]
+            },
+            {
+                id: 'sec5', title: '5. ЗАПРЕЩЁННОЕ ПО И МОДИФИКАЦИИ (1.21.11)',
+                items: [
+                    '5.1–5.2. Читы и запрещённое ПО — бан на 18 дней, снос основного дома и возможное отключение аккаунта. 5.2.2. Признание на проверке — 16 дней. 5.2.3. В чате — 14 дней. 5.2.4. Обход бана — 70 дней. 5.2.5. Удаление читов <14 дней до проверки — 14 дней. 5.2.5.1. Хранение — 18 дней. 5.2.6. Авто-копатели — 5 дней. 5.2.7. Боты/макросы — 7 дней. 5.2.8–5.2.9. Срыв проверки / ВМ — 14 дней. 5.2.10. Автокликеры — 5–50 дней. 5.2.11–5.2.11.1. BAT-файлы — 14 / 10 дней.',
+                    '5.3. Визуальные модификации: 5.3.1. Запрещённые визуалы — бан на 18 дней. 5.3.2. Перечень модификаций проверяется модерацией на отсутствие чит-функций.',
+                    '5.4. Ограничения версии 1.21.11: модификации Wind Charge (14д), связки Breach/Density/Wind Burst с макросами (14д), авто-Ominous Bottle/Trial Spawner (7д), авто-Crafter (7д), авто-Elytra (14д), ESP на Vault (14д), хитбоксы Breeze/Bogged (7д), Bedrock-преимущество (14д), дюпы 1.21.11 (30д), лаг-машины в Trial Chambers (30д).'
+                ]
+            },
+            {
+                id: 'sec6', title: '6. ИГРОВОЙ ПРОЦЕСС И ОГРАНИЧЕНИЯ',
+                items: [
+                    '6.1–6.1.2. Заливы, лаг-машины и критические баги — бан на 365 дней по IP. 6.1.1.2. Использование ошибок — 20 дней.',
+                    '6.1.3. Невыбираемые ловушки — бан на 25 дней и снос постройки. 6.1.3.1. Закрытые варпы — удаление.',
+                    '6.1.4. Дюпы предметов — отключение аккаунта. 6.1.5. Помехи персоналу — 3 часа. 6.1.6. Спам /spec — 3 часа.',
+                    '6.2. Злоупотребление командами (например, /pay >10 раз) — кик, повторно бан на 12 часов.',
+                    '6.3. Запрещённый текст на табличках/книгах — бан на 5–30 дней (IP — бессрочно).',
+                    '6.4. Оскорбления в жалобах на высшую администрацию — 5 дней. 6.5. Реклама читов/магазинов — бессрочно. 6.6. Запрещённые кланы — удаление и 15 дней основателю. 6.7. Препятствие проверке — 7 дней.',
+                    '6.8.1. Trial Chambers лаг-машины — 365 дней по IP. 6.8.4. Дюп через Vault — 30 дней. 6.8.7. Ominous Bottle фермы — 25 дней. 6.8.9. Баги новых блоков 1.21.11 — 30 дней.'
+                ]
+            },
+            {
+                id: 'sec7', title: '7. ПОЛНОМОЧИЯ МОДЕРАЦИИ ПРИ ПРОВЕРКЕ',
+                items: [
+                    '7.1–7.1.1. Проверка ПК через AnyDesk (только управление мышью и клавиатурой) или Discord с демонстрацией экрана.',
+                    '7.2. Проверка проводится только с ПК. Обязательные программы: SystemInformer, Everything, RecentFilesView, ShellbagAnalyzer, RegScanner, JournalTrace. Дополнительные: Recaf, JD-gui, JumplistsView, BrowsersDownloadsView, WinPrefetchView, Recuva.',
+                    '7.3. Сотрудники уровня Moder+ вправе запросить проверку FunPay и других торговых площадок.',
+                    '7.5. На версии 1.21.11 модерация вправе запросить папки mods и config. Отказ — бан на 14 дней.',
+                    '7.6. При подозрении на запрещённые визуальные модификации (включая ReallyVisuals и PulseVisuals) может быть запрошена видеозапись экрана. Отказ — бан на 14 дней.'
+                ]
+            },
+            {
+                id: 'sec8', title: '8. ДОПОЛНИТЕЛЬНЫЕ ПРАВИЛА ДЛЯ ВЛАДЕЛЬЦЕВ ПРИВИЛЕГИЙ',
+                items: [
+                    '8.1. Использование /bc не по назначению — бан от 1 до 4 дней.',
+                    '8.2. Пользовательские префиксы должны соответствовать требованиям NexGrief (запрещены оскорбления, мат, имитация Helper/Moder/Admin/Owner/Developer/Support).',
+                    '8.3. Нарушение ограничений версии 1.21.11 (MaceAura, WindChargeBypass и др.) владельцами донат-групп — бан на 14 дней.'
+                ]
+            },
+            {
+                id: 'sec9', title: 'ЗАКЛЮЧИТЕЛЬНОЕ ПОЛОЖЕНИЕ',
+                items: [
+                    'Каждый пользователь NexGrief обязан соблюдать настоящий свод правил, уважать других участников проекта и не создавать препятствий для комфортной игры.',
+                    'NEXGRIEF — ИГРАЙ ЧЕСТНО. УВАЖАЙ ИГРОКОВ. СОЗДАВАЙ ИСТОРИЮ ПРОЕКТА.'
+                ]
+            }
+        ];
+
+        const PURCHASES_STORAGE_KEY = 'nexgrief_purchases_v1';
+
+        const faqItems = [
+            { q: 'Как быстро выдаётся донат после оплаты?', a: 'Обычно выдача на сервере NexGrief.play.hosting происходит автоматически в течение 1–2 минут после подтверждения платежа.' },
+            { q: 'Что делать, если товар не пришёл?', a: 'Сохраните электронный чек (п. 2.2 и 3.3 правил) и обратитесь в техническую поддержку в Discord или Telegram.' },
+            { q: 'Сохраняется ли донат после вайпа?', a: 'Да, все купленные привилегии, префиксы и титулы сохраняются навсегда; обнуляются мир, инвентари и экономика.' },
+            { q: 'Какие версии Minecraft поддерживаются?', a: 'Вход доступен с версий 1.16.5 до 1.21.11 с соблюдением правил для новых механик.' }
+        ];
+
+        // --- СОСТОЯНИЕ ---
+        let currentCategory = 'privileges';
+        let cart = [];
+        let promoApplied = false;
+        let isSpinning = false;
+        let purchaseHistory = loadPurchases();
+
+        function loadPurchases() {
+            try {
+                const raw = localStorage.getItem(PURCHASES_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function savePurchases() {
+            try {
+                localStorage.setItem(PURCHASES_STORAGE_KEY, JSON.stringify(purchaseHistory));
+            } catch (e) {}
+        }
+
+        function formatPurchaseTime(ts) {
+            try {
+                return new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            } catch (e) {
+                return 'только что';
+            }
+        }
+
+        // --- РЕНДЕР ТОВАРОВ ---
+        function renderProducts() {
+            const grid = document.getElementById('productsGrid');
+            const list = products[currentCategory] || products.privileges;
+            grid.innerHTML = list.map(item => `
+                <article class="product-card nx-card rounded-2xl overflow-hidden flex flex-col">
+                    <div onclick="openProductModal('${item.id}')" class="h-36 relative flex flex-col items-center justify-center p-3 cursor-pointer select-none" style="background: ${item.gradient};">
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#151a24] via-transparent to-black/25"></div>
+                        <i data-lucide="${item.icon}" class="w-6 h-6 text-white/90 relative z-10 mb-1"></i>
+                        <div class="rank-text-3d text-2xl sm:text-3xl text-white relative z-10 text-center leading-none">${item.label}</div>
+                    </div>
+                    <div class="p-4 flex items-center justify-between gap-2 mt-auto">
+                        <div class="min-w-0">
+                            <h3 onclick="openProductModal('${item.id}')" class="text-sm font-bold text-white truncate cursor-pointer hover:text-sky-400 transition-colors">${item.name}</h3>
+                            <div class="text-xs mt-1">
+                                <span class="text-sky-400 font-extrabold text-sm">${item.price}₽</span>
+                                <span class="text-slate-500"> / 1 шт.</span>
+                            </div>
+                            ${currentCategory === 'cases' ? `<button onclick="openProductModal('${item.id}')" class="mt-1 text-[11px] font-semibold text-purple-300 hover:text-purple-200 inline-flex items-center gap-1"><i data-lucide="eye" class="w-3 h-3"></i>Дроп и шансы</button>` : ''}
+                        </div>
+                        <button onclick="addToCart('${item.id}')" title="Добавить в корзину" class="w-10 h-10 rounded-xl bg-sky-400 hover:bg-cyan-300 text-[#0e1118] flex items-center justify-center shrink-0 transition-all active:scale-95">
+                            <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function switchServer(srv) {
+            document.querySelectorAll('.srv-btn').forEach(btn => {
+                const active = btn.dataset.srv === 'nex1';
+                btn.className = active
+                    ? 'srv-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.1] border border-white/20 text-sm font-semibold text-white transition-all'
+                    : 'srv-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-sm font-medium text-slate-300 transition-all';
+                btn.querySelector('.srv-check').classList.toggle('hidden', !active);
+            });
+            showToast('Выбран сервер: NexGrief #1');
+        }
+
+        function switchCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                const active = btn.dataset.cat === cat;
+                btn.className = active
+                    ? 'cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.1] border border-white/20 text-xs sm:text-sm font-semibold text-white transition-all'
+                    : 'cat-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs sm:text-sm font-medium text-slate-300 transition-all';
+                btn.querySelector('.check-icon').classList.toggle('hidden', !active);
+            });
+            renderProducts();
+        }
+
+        // --- РИЛЛИКИ ---
+        function updateRilliki() {
+            const slider = document.getElementById('rillikiSlider');
+            const amount = parseInt(slider.value, 10);
+            const pct = ((amount - 600) / (200000 - 600)) * 100;
+            slider.style.background = `linear-gradient(90deg, #38bdf8 ${pct}%, #1f2937 ${pct}%)`;
+
+            const fullPrice = Math.max(30, Math.round(amount * 0.05));
+            const finalPrice = Math.max(21, Math.round(fullPrice * 0.7));
+
+            document.getElementById('rillikiAmountLabel').textContent = amount.toLocaleString('ru-RU');
+            document.getElementById('rillikiReceive').textContent = amount.toLocaleString('ru-RU');
+            document.getElementById('rillikiOldPrice').textContent = `${fullPrice}₽`;
+            document.getElementById('rillikiPrice').textContent = `${finalPrice}₽`;
+            document.getElementById('rillikiBtnPrice').textContent = `${finalPrice}₽`;
+        }
+
+        function addRillikiToCart() {
+            const amount = parseInt(document.getElementById('rillikiSlider').value, 10);
+            const price = Math.max(21, Math.round(Math.max(30, Math.round(amount * 0.05)) * 0.7));
+            const id = `rilliki_${amount}`;
+            const existing = cart.find(i => i.id === id);
+            if (existing) existing.qty += 1;
+            else cart.push({ id, name: `${amount.toLocaleString('ru-RU')} рилликов`, price, qty: 1 });
+            updateCartUI();
+            showToast(`Добавлено: ${amount.toLocaleString('ru-RU')} рилликов`);
+        }
+
+        // --- МОДАЛКА ТОВАРА ---
+        function findProductById(id) {
+            return Object.values(products).flat().find(p => p.id === id);
+        }
+
+        function openProductModal(id) {
+            const item = findProductById(id);
+            if (!item) return;
+            document.getElementById('pmBanner').style.background = item.gradient;
+            document.getElementById('pmLabel').textContent = item.label;
+            document.getElementById('pmTitle').textContent = item.name;
+            document.getElementById('pmPrice').textContent = `${item.price}₽`;
+            document.getElementById('pmDesc').textContent = item.desc;
+            document.getElementById('pmListTitle').textContent = id.startsWith('case_') ? 'Дроп и шансы выпадения:' : 'Возможности и команды:';
+            document.getElementById('pmPerks').innerHTML = item.perks.map(p => `
+                <li class="flex items-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-sky-400 shrink-0"></i>
+                    <span>${p}</span>
+                </li>
+            `).join('');
+            document.getElementById('pmAddBtn').onclick = () => {
+                addToCart(item.id);
+                closeProductModal();
+            };
+            const modal = document.getElementById('productModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeProductModal() {
+            const modal = document.getElementById('productModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // --- КОРЗИНА ---
+        function addToCart(id) {
+            const item = findProductById(id);
+            if (!item) return;
+            const existing = cart.find(c => c.id === id);
+            if (existing) existing.qty += 1;
+            else cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+            updateCartUI();
+            showToast(`Добавлено в корзину: ${item.name}`);
+        }
+
+        function changeQty(id, delta) {
+            const idx = cart.findIndex(c => c.id === id);
+            if (idx === -1) return;
+            cart[idx].qty += delta;
+            if (cart[idx].qty <= 0) cart.splice(idx, 1);
+            updateCartUI();
+        }
+
+        function applyPromo() {
+            const code = document.getElementById('promoInput').value.trim().toUpperCase();
+            promoApplied = code === 'NEX';
+            showToast(promoApplied ? 'Промокод NEX применён (-15%)' : 'Промокод не найден (попробуйте NEX)');
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const totalQty = cart.reduce((s, i) => s + i.qty, 0);
+            document.getElementById('cartCount').textContent = totalQty;
+            document.getElementById('headerCartCount').textContent = totalQty;
+
+            const container = document.getElementById('cartItems');
+            if (cart.length === 0) {
+                container.innerHTML = '<div class="text-center text-slate-400 text-sm py-8">Корзина пуста. Выберите привилегию, кейс или риллики.</div>';
+            } else {
+                container.innerHTML = cart.map(i => `
+                    <div class="p-3 rounded-xl bg-[#0e1118] border border-white/[0.06] flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-sm font-bold text-white truncate">${i.name}</div>
+                            <div class="text-xs text-sky-400 font-semibold">${(i.price * i.qty).toLocaleString('ru-RU')}₽</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="changeQty('${i.id}', -1)" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/15 text-white font-bold">-</button>
+                            <span class="w-6 text-center text-sm font-bold">${i.qty}</span>
+                            <button onclick="changeQty('${i.id}', 1)" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/15 text-white font-bold">+</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            let sum = cart.reduce((s, i) => s + i.price * i.qty, 0);
+            if (promoApplied) sum = Math.round(sum * 0.85);
+            document.getElementById('cartTotal').textContent = `${sum.toLocaleString('ru-RU')}₽`;
+        }
+
+        function openCartModal() {
+            updateCartUI();
+            const modal = document.getElementById('cartModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCartModal() {
+            const modal = document.getElementById('cartModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function checkout() {
+            const nickInput = document.getElementById('playerNick');
+            const nick = nickInput.value.trim();
+            const method = document.getElementById('paymentMethod').value;
+
+            if (cart.length === 0) return showToast('Корзина пуста!');
+            if (!nick) return showToast('Введите ваш ник в Minecraft!');
+
+            const discountMultiplier = promoApplied ? 0.85 : 1;
+            const total = Math.round(cart.reduce((s, i) => s + i.price * i.qty, 0) * discountMultiplier);
+            const orderId = 'NX-' + Math.floor(100000 + Math.random() * 900000);
+
+            window.pendingOrder = {
+                orderId,
+                nick,
+                method,
+                total,
+                discountMultiplier,
+                items: cart.map(item => ({ ...item }))
+            };
+
+            document.getElementById('payOrderId').textContent = orderId;
+            document.getElementById('payOrderNick').textContent = nick;
+            document.getElementById('payOrderMethod').textContent = method;
+            document.getElementById('payOrderTotal').textContent = `${total.toLocaleString('ru-RU')}₽`;
+            document.getElementById('payOrderItems').innerHTML = cart.map(item => `
+                <div class="flex justify-between text-xs p-2 rounded-lg bg-[#0e1118]/70 border border-white/[0.04]">
+                    <span class="text-slate-300 truncate pr-2">${item.name} ×${item.qty}</span>
+                    <span class="text-sky-400 font-bold shrink-0">${Math.round(item.price * item.qty * discountMultiplier).toLocaleString('ru-RU')}₽</span>
+                </div>
+            `).join('');
+
+            closeCartModal();
+            window.trademcOpened = false;
+            const receiptEl = document.getElementById('receiptInput');
+            const checkEl = document.getElementById('paymentCheck');
+            if (receiptEl) { receiptEl.value = ''; receiptEl.disabled = true; }
+            if (checkEl) { checkEl.checked = false; checkEl.disabled = true; }
+            updateConfirmBtnState();
+
+            const modal = document.getElementById('paymentModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closePaymentModal() {
+            const modal = document.getElementById('paymentModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openTradeMCPage() {
+            const TRADEMC_SHOP_ID = 246465;
+            const TRADEMC_SHOP_URL = 'https://nexgriefminecraft.trademc.org/';
+            const nick = window.pendingOrder?.nick ? `?nickname=${encodeURIComponent(window.pendingOrder.nick)}` : '';
+            window.open(TRADEMC_SHOP_URL + nick, '_blank', 'noopener,noreferrer');
+            window.trademcOpened = true;
+            document.getElementById('receiptInput').disabled = false;
+            document.getElementById('paymentCheck').disabled = false;
+            updateConfirmBtnState();
+            showToast(`Открыт магазин TradeMC #${TRADEMC_SHOP_ID}. Оплатите заказ и введите номер чека`);
+        }
+
+        function updateConfirmBtnState() {
+            const receipt = (document.getElementById('receiptInput')?.value || '').trim();
+            const checked = !!document.getElementById('paymentCheck')?.checked;
+            const btn = document.getElementById('confirmPaidBtn');
+            const ready = window.trademcOpened && checked && receipt.length >= 4;
+            if (!btn) return;
+            btn.disabled = !ready;
+            btn.className = ready
+                ? 'w-full py-3 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-300 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer'
+                : 'w-full py-3 rounded-xl bg-emerald-500/15 border border-emerald-400/20 text-emerald-300/60 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 disabled:cursor-not-allowed';
+        }
+
+        function confirmPaymentDone() {
+            const order = window.pendingOrder;
+            if (!order) return closePaymentModal();
+
+            const receipt = (document.getElementById('receiptInput')?.value || '').trim();
+            const checked = !!document.getElementById('paymentCheck')?.checked;
+
+            if (!window.trademcOpened) {
+                return showToast('Сначала перейдите к оплате на TradeMC!');
+            }
+            if (!checked || receipt.length < 4) {
+                return showToast('Введите корректный номер чека (минимум 4 символа) и подтвердите оплату!');
+            }
+
+            const now = Date.now();
+            const newEntries = order.items.map(item => ({
+                id: `${now}_${item.id}_${Math.random().toString(36).slice(2, 7)}`,
+                nick: order.nick,
+                item: item.name,
+                qty: item.qty,
+                price: Math.round(item.price * item.qty * order.discountMultiplier),
+                method: order.method,
+                receipt,
+                status: 'Ожидает проверки',
+                server: 'NexGrief #1',
+                timestamp: now
+            }));
+
+            purchaseHistory = [...newEntries, ...purchaseHistory].slice(0, 24);
+            savePurchases();
+            renderRecentPurchases();
+
+            cart = [];
+            promoApplied = false;
+            window.pendingOrder = null;
+            window.trademcOpened = false;
+            document.getElementById('playerNick').value = '';
+            document.getElementById('promoInput').value = '';
+            updateCartUI();
+            closePaymentModal();
+            showToast(`Заказ ${order.orderId} (чек #${receipt}) отправлен на проверку!`);
+        }
+
+        // --- ПРАВИЛА ПРОЕКТА ---
+        function renderRulesNav() {
+            document.getElementById('rulesNav').innerHTML = rulesSections.map(s => `
+                <button onclick="scrollToRule('${s.id}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-sky-400/20 hover:text-sky-300 border border-white/10 text-[11px] font-semibold text-slate-300 transition-colors">
+                    ${s.title.split('.')[0]}. ${s.title.split(' ')[1] || ''}
+                </button>
+            `).join('');
+        }
+
+        function renderRulesContent(query = '') {
+            const q = query.trim().toLowerCase();
+            const box = document.getElementById('rulesContent');
+            const html = rulesSections.map(sec => {
+                const filtered = q
+                    ? sec.items.filter(it => it.toLowerCase().includes(q) || sec.title.toLowerCase().includes(q))
+                    : sec.items;
+                if (!filtered.length) return '';
+                return `
+                    <div id="${sec.id}" class="p-4 rounded-2xl bg-[#0e1118] border border-white/[0.06] space-y-2">
+                        <h4 class="font-display font-bold text-sky-400 text-sm sm:text-base">${sec.title}</h4>
+                        ${filtered.map(line => `<p class="text-slate-300">${line}</p>`).join('')}
+                    </div>
+                `;
+            }).join('');
+            box.innerHTML = html || '<div class="text-center text-slate-400 py-8">По вашему запросу ничего не найдено.</div>';
+        }
+
+        function filterRules() {
+            renderRulesContent(document.getElementById('rulesSearch').value);
+        }
+
+        function scrollToRule(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function openRulesModal() {
+            document.getElementById('rulesSearch').value = '';
+            renderRulesNav();
+            renderRulesContent();
+            const modal = document.getElementById('rulesModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeRulesModal() {
+            const modal = document.getElementById('rulesModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // --- ПОСЛЕДНИЕ ПОКУПКИ, РУЛЕТКА И FAQ ---
+        function renderRecentPurchases() {
+            const grid = document.getElementById('recentPurchasesGrid');
+            if (!purchaseHistory.length) {
+                grid.className = 'grid grid-cols-1';
+                grid.innerHTML = `
+                    <div class="p-4 rounded-xl bg-[#0e1118] border border-dashed border-white/10 text-center text-xs sm:text-sm text-slate-400">
+                        Пока покупок не было — оформите заказ, чтобы он появился здесь
+                    </div>
+                `;
+                return;
+            }
+
+            grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5';
+            grid.innerHTML = purchaseHistory.slice(0, 9).map(p => `
+                <div class="p-3 rounded-xl bg-[#0e1118] border border-white/[0.06] flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-lg bg-sky-400/10 border border-sky-400/20 flex items-center justify-center shrink-0">
+                            <i data-lucide="user-check" class="w-4 h-4 text-sky-400"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white truncate">${p.nick}</div>
+                            <div class="text-[11px] text-sky-300 font-semibold truncate">${p.item} ×${p.qty}</div>
+                            <div class="text-[10px] text-slate-500">${p.server} • ${formatPurchaseTime(p.timestamp)}</div>
+                        </div>
+                    </div>
+                    <div class="text-xs font-extrabold text-emerald-400 shrink-0">${Number(p.price).toLocaleString('ru-RU')}₽</div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function buildRouletteTrack() {
+            const track = document.getElementById('rouletteTrack');
+            const pool = products.privileges;
+            let html = '';
+            for (let i = 0; i < 42; i++) {
+                const item = pool[Math.floor(Math.random() * pool.length)];
+                html += `
+                    <div class="shrink-0 w-32 h-24 rounded-xl flex flex-col items-center justify-center p-2 border border-white/10" style="background: ${item.gradient};" data-name="${item.name}">
+                        <i data-lucide="${item.icon}" class="w-5 h-5 text-white/90 mb-1"></i>
+                        <div class="rank-text-3d text-sm text-white text-center leading-tight">${item.label}</div>
+                    </div>
+                `;
+            }
+            track.innerHTML = html;
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(0px)';
+            lucide.createIcons();
+        }
+
+        function spinDemoCase() {
+            if (isSpinning) return;
+            isSpinning = true;
+            const btn = document.getElementById('spinDemoBtn');
+            const res = document.getElementById('rouletteResult');
+            const track = document.getElementById('rouletteTrack');
+            btn.disabled = true;
+            btn.classList.add('opacity-60');
+            res.textContent = 'Крутим рулетку...';
+
+            buildRouletteTrack();
+            const cardStep = 140;
+            const target = 26 + Math.floor(Math.random() * 8);
+            const offset = -(target * cardStep + 64 - track.parentElement.offsetWidth / 2);
+
+            setTimeout(() => {
+                track.style.transition = 'transform 4.2s cubic-bezier(0.12, 0.8, 0.2, 1)';
+                track.style.transform = `translateX(${offset}px)`;
+            }, 50);
+
+            setTimeout(() => {
+                const winName = track.children[target]?.dataset.name || 'NEX + 7000р';
+                res.innerHTML = `В демо-режиме выпало: <span class="text-sky-400 font-bold">${winName}</span>`;
+                isSpinning = false;
+                btn.disabled = false;
+                btn.classList.remove('opacity-60');
+            }, 4350);
+        }
+
+        function renderFAQ() {
+            document.getElementById('faqList').innerHTML = faqItems.map((f, i) => `
+                <div class="rounded-2xl bg-[#0e1118] border border-white/[0.06] overflow-hidden">
+                    <button onclick="toggleFAQ(${i})" class="w-full px-5 py-4 flex items-center justify-between gap-4 text-left text-sm font-bold text-white hover:bg-white/[0.02]">
+                        <span>${f.q}</span>
+                        <i id="faq-icon-${i}" data-lucide="chevron-down" class="w-4 h-4 text-sky-400 shrink-0 transition-transform"></i>
+                    </button>
+                    <div id="faq-body-${i}" class="hidden px-5 pb-4 text-xs sm:text-sm text-slate-300 border-t border-white/[0.04] pt-3">${f.a}</div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function toggleFAQ(i) {
+            document.getElementById(`faq-body-${i}`).classList.toggle('hidden');
+            document.getElementById(`faq-icon-${i}`).classList.toggle('rotate-180');
+        }
+
+        // --- УТИЛИТЫ ---
+        const SERVER_HOST = 'NexGrief.play.hosting';
+
+        function setLiveOnlineText(text, isOnline = null) {
+            const heroEl = document.getElementById('heroLiveOnline');
+            const monitorEl = document.getElementById('monitorLiveOnline');
+            const colorClass = isOnline === true
+                ? 'text-emerald-400 font-bold'
+                : isOnline === false
+                    ? 'text-rose-400 font-bold'
+                    : 'text-slate-300 font-semibold';
+
+            if (heroEl) {
+                heroEl.className = colorClass;
+                heroEl.textContent = text;
+            }
+            if (monitorEl) {
+                monitorEl.textContent = text;
+            }
+        }
+
+        async function fetchStatusEndpoint(url) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 6000);
+            try {
+                const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+                if (!res.ok) return null;
+                return await res.json();
+            } catch (e) {
+                return null;
+            } finally {
+                clearTimeout(timeoutId);
+            }
+        }
+
+        async function updateLiveOnline() {
+            setLiveOnlineText('Онлайн: загружается...', null);
+            let data = await fetchStatusEndpoint(`https://api.mcsrvstat.us/3/${encodeURIComponent(SERVER_HOST)}`);
+            if (!data || typeof data.online !== 'boolean') {
+                data = await fetchStatusEndpoint(`https://api.mcsrvstat.us/2/${encodeURIComponent(SERVER_HOST)}`);
+            }
+
+            if (data && data.online === true && data.players && typeof data.players.online === 'number') {
+                const max = typeof data.players.max === 'number' ? ` / ${data.players.max}` : '';
+                setLiveOnlineText(`Онлайн: ${data.players.online}${max}`, true);
+            } else {
+                setLiveOnlineText('Сервер офлайн', false);
+            }
+        }
+
+        function copyIP(ip) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = ip;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            } catch (e) {}
+            showToast(`IP скопирован: ${ip}`);
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toastText').textContent = msg;
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            lucide.createIcons();
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            }, 2800);
+        }
+
+        // --- СНЕГ НА CANVAS ---
+        function initSnow() {
+            const canvas = document.getElementById('snowCanvas');
+            const ctx = canvas.getContext('2d');
+            let w = canvas.width = window.innerWidth;
+            let h = canvas.height = window.innerHeight;
+            const flakes = Array.from({ length: 65 }, () => ({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                r: 1 + Math.random() * 2.4,
+                v: 0.4 + Math.random() * 1.1,
+                o: 0.25 + Math.random() * 0.55
+            }));
+
+            window.addEventListener('resize', () => {
+                w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+            });
+
+            (function draw() {
+                ctx.clearRect(0, 0, w, h);
+                for (const f of flakes) {
+                    f.y += f.v;
+                    f.x += Math.sin(f.y * 0.01) * 0.35;
+                    if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(226, 232, 240, ${f.o})`;
+                    ctx.fill();
+                }
+                requestAnimationFrame(draw);
+            })();
+        }
+
+        // --- УПРАВЛЕНИЕ ЗАСТАВКОЙ ---
+        let splashClosed = false;
+        function hideSplashScreen() {
+            if (splashClosed) return;
+            splashClosed = true;
+            const splash = document.getElementById('splashScreen');
+            if (!splash) return;
+            splash.classList.add('splash-hidden');
+            setTimeout(() => splash.remove(), 650);
+        }
+
+        window.onload = () => {
+            renderProducts();
+            updateRilliki();
+            updateCartUI();
+            renderRecentPurchases();
+            buildRouletteTrack();
+            renderFAQ();
+            initSnow();
+            updateLiveOnline();
+            setInterval(updateLiveOnline, 60000);
+            lucide.createIcons();
+
+            // Автоматическое скрытие заставки через 2.3 секунды
+            setTimeout(hideSplashScreen, 2300);
+        };
+    </script>
+</body>
+</html>
