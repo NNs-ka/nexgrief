@@ -487,8 +487,9 @@
                 <span>•</span>
                 <a href="#faq" class="hover:text-sky-400 transition-colors">FAQ</a>
                 <span>•</span>
-                <button onclick="showToast('Discord: discord.gg/nexgrief')" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 hover:bg-indigo-500/25 font-semibold">Discord</button>
-                <button onclick="showToast('Telegram: t.me/nexgrief_mc')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 font-semibold">Telegram</button>
+                <!-- ЗАМЕНИ ССЫЛКИ НИЖЕ НА СВОИ -->
+                <a id="discordLink" href="https://discord.gg/qUjfss4Y4K" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 hover:bg-indigo-500/25 font-semibold transition-colors">Discord</a>
+                <a id="telegramLink" href="https://t.me/nexgriefs" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 font-semibold transition-colors">Telegram</a>
             </div>
         </div>
     </footer>
@@ -670,6 +671,12 @@
     </div>
 
     <script>
+        // --- КОНФИГУРАЦИЯ ССЫЛОК (замени при необходимости) ---
+        const SOCIAL_LINKS = {
+            discord: 'https://discord.gg/qUjfss4Y4K',
+            telegram: 'https://t.me/nexgriefs'
+        };
+
         // --- ДАННЫЕ ТОВАРОВ ---
         const products = {
             privileges: [
@@ -827,6 +834,13 @@
         let promoApplied = false;
         let isSpinning = false;
         let purchaseHistory = loadPurchases();
+
+        function applySocialLinks() {
+            const ds = document.getElementById('discordLink');
+            const tg = document.getElementById('telegramLink');
+            if (ds && SOCIAL_LINKS.discord) ds.href = SOCIAL_LINKS.discord;
+            if (tg && SOCIAL_LINKS.telegram) tg.href = SOCIAL_LINKS.telegram;
+        }
 
         function loadPurchases() {
             try {
@@ -1427,6 +1441,7 @@
         }
 
         window.onload = () => {
+            applySocialLinks();
             renderProducts();
             updateRilliki();
             updateCartUI();
